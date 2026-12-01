@@ -16,9 +16,9 @@ export interface UserProfile {
   phone: string;
   /** ชื่อผู้ใช้งาน */
   username: string;
-  /** วันที่สร้างบัญชี (ISO) */
+  /** วันที่สร้างบัญชี (ISO); empty when the backend does not say */
   createdAt: string;
-  /** เข้าสู่ระบบครั้งล่าสุด (ISO) */
+  /** เข้าสู่ระบบครั้งล่าสุด (ISO); empty when the backend does not say */
   lastLoginAt: string;
   avatarUrl?: string;
   /** the roles given in ตั้งค่าระบบ › ผู้ใช้งาน — shown on the profile, read-only */

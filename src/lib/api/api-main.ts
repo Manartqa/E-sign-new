@@ -7,11 +7,7 @@ import type {
   SignPrepareResponse,
   SignRequest,
 } from "@/types/api/main/application";
-import type {
-  ChangePasswordRequest,
-  UserAccountResponse,
-  UserResponse,
-} from "@/types/api/main/user";
+import type { UserAccountResponse } from "@/types/api/main/user";
 import type { NotificationResponse } from "@/types/api/main/notification";
 import type { MasterOptionResponse } from "@/types/api/main/master";
 import type {
@@ -19,7 +15,7 @@ import type {
   ReportSummaryResponse,
 } from "@/types/api/main/report";
 import type { SignatureReportRow } from "@/types/app/reports";
-import type { ChangeLog, LogonLog } from "@/types/app/logs";
+import type { ChangeLog } from "@/types/app/logs";
 import type {
   SigningWorkflowRequest,
   SigningWorkflowResponse,
@@ -79,21 +75,9 @@ export const getSignatureReportApi = (params: Record<string, unknown>) =>
     { params },
   );
 
-/** not in the handoff — legacy AuditLogon / AuditLog; one page, or all with limit=0 */
-export const getLogonLogsApi = (params: Record<string, unknown>) =>
-  mainClient.get<PagedResponse<LogonLog>>("/api/logs/logon", { params });
-
+/** not in the handoff — legacy AuditLog; one page, or all with limit=0 */
 export const getChangeLogsApi = (params: Record<string, unknown>) =>
   mainClient.get<PagedResponse<ChangeLog>>("/api/logs/changes", { params });
-
-export const getProfileApi = () =>
-  mainClient.get<ApiResponse<UserResponse>>("/api/me");
-
-export const updateProfileApi = (body: Partial<UserResponse>) =>
-  mainClient.patch<ApiResponse<UserResponse>>("/api/me", body);
-
-export const changePasswordApi = (body: ChangePasswordRequest) =>
-  mainClient.post<ApiResponse<null>>("/api/me/password", body);
 
 /* Notifications — not in the handoff's endpoint table; names are ours. */
 

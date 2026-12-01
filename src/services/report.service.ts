@@ -1,4 +1,4 @@
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import {
   getReportOptionsApi,
   getReportSummaryApi,
@@ -20,13 +20,13 @@ import type {
 export async function getReportSummary(
   params: ReportParams = {},
 ): Promise<ReportSummary> {
-  if (USE_MOCK) return MOCK_REPORT_SUMMARY;
+  if (isMocked("reports")) return MOCK_REPORT_SUMMARY;
   const res = await getReportSummaryApi({ ...params });
   return res.data.data;
 }
 
 export async function getReportOptions(): Promise<ReportOptions> {
-  if (USE_MOCK) return MOCK_REPORT_OPTIONS;
+  if (isMocked("reports")) return MOCK_REPORT_OPTIONS;
   const res = await getReportOptionsApi();
   return res.data.data;
 }
@@ -45,7 +45,7 @@ const DECIDED: string[] = [
 export async function getSignatureReport(
   params: SignatureReportParams,
 ): Promise<SignatureReportRow[]> {
-  if (!USE_MOCK) {
+  if (!isMocked("reports")) {
     const res = await getSignatureReportApi({ ...params });
     return res.data.data;
   }

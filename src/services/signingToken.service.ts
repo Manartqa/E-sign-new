@@ -1,4 +1,4 @@
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import { prepareSignApi } from "@/lib/api/api-main";
 import { isVersionAtLeast } from "@/lib/version";
 import {
@@ -75,7 +75,7 @@ async function callAgent<T>(
 }
 
 /** the mock agent plays only when a scenario is set — see readMockAgentScenario */
-const mockAgentScenario = () => (USE_MOCK ? readMockAgentScenario() : null);
+const mockAgentScenario = () => (isMocked("signing") ? readMockAgentScenario() : null);
 
 /** stands in for the hardware round-trip so the waiting states are visible */
 const tokenDelay = (ms: number) =>
@@ -206,7 +206,7 @@ export async function signWithToken(body: {
   }
 
   const token = await detectSigningToken();
-  const prepared = USE_MOCK
+  const prepared = isMocked("signing")
     ? mockPrepareSign()
     : (await prepareSignApi(body.applicationId)).data.data;
   const request: AgentSignRequest = {

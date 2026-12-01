@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import { sortRows } from "@/lib/sort";
 import {
   createRoleApi,
@@ -32,7 +32,7 @@ export async function getRoles(
   const page = params.page ?? 1;
   const limit = params.limit ?? DEFAULT_LIMIT;
 
-  if (USE_MOCK) {
+  if (isMocked("roles")) {
     const keyword = params.keyword?.trim().toLowerCase() ?? "";
     // newest first unless a column is picked
     const filtered = sortRows(
@@ -65,13 +65,13 @@ export async function getRoles(
 
 /** null when the id doesn't exist */
 export async function getRole(id: string): Promise<Role | null> {
-  if (USE_MOCK) return MOCK_ROLES.find((role) => role.id === id) ?? null;
+  if (isMocked("roles")) return MOCK_ROLES.find((role) => role.id === id) ?? null;
   const res = await getRoleApi(id);
   return res.data.data;
 }
 
 export async function createRole(input: RoleInput): Promise<Role> {
-  if (USE_MOCK) {
+  if (isMocked("roles")) {
     const now = new Date().toISOString();
     const nextId =
       Math.max(0, ...MOCK_ROLES.map((role) => Number(role.id.slice(3)))) + 1;
@@ -92,7 +92,7 @@ export async function createRole(input: RoleInput): Promise<Role> {
 }
 
 export async function updateRole(id: string, input: RoleInput): Promise<Role> {
-  if (USE_MOCK) {
+  if (isMocked("roles")) {
     const target = MOCK_ROLES.find((role) => role.id === id);
     if (!target) throw new Error("ไม่พบบทบาทนี้");
     Object.assign(target, input, {
@@ -107,7 +107,7 @@ export async function updateRole(id: string, input: RoleInput): Promise<Role> {
 
 /** throws SystemRoleError when the role ships with the system */
 export async function deleteRole(id: string): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked("roles")) {
     const index = MOCK_ROLES.findIndex((role) => role.id === id);
     if (index < 0) return;
     if (MOCK_ROLES[index].isSystem) throw new SystemRoleError();

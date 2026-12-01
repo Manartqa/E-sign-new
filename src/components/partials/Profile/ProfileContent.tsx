@@ -307,7 +307,7 @@ export default function ProfileContent() {
           <div className="flex items-center gap-2">
             <Calendar className="size-3.5 text-muted-foreground" aria-hidden />
             <span className="text-sm text-foreground">
-              {formatThaiLongDate(profile.createdAt)}
+              {profile.createdAt ? formatThaiLongDate(profile.createdAt) : "—"}
             </span>
           </div>
         </div>
@@ -319,7 +319,7 @@ export default function ProfileContent() {
           <div className="flex items-center gap-2">
             <Clock className="size-3.5 text-muted-foreground" aria-hidden />
             <span className="text-sm text-foreground">
-              {formatThaiLongDateTime(profile.lastLoginAt)}
+              {profile.lastLoginAt ? formatThaiLongDateTime(profile.lastLoginAt) : "—"}
             </span>
           </div>
         </div>

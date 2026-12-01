@@ -3,7 +3,8 @@ import type { OAuthConfig } from "next-auth/providers/oauth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { ROUTES } from "@/constant/routes";
 import { ACCESS_DENIED_ERROR } from "@/constant/sso";
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
+import { expiresAtOf, loginOfficer, refreshOfficerToken } from "@/lib/api-center-auth";
 import {
   BASE_PATH,
   CSRF_COOKIE_NAME,
@@ -84,9 +85,9 @@ function isUnderBasePath(pathname: string) {
 }
 
 /**
- * SSO (when configured) plus the credentials flow against POST /api/auth/login.
- * While NEXT_PUBLIC_USE_MOCK is on, credentials are checked against the mock
- * accounts instead of the network.
+ * SSO (when configured) plus the credentials flow against API Center's
+ * officer login. While the "auth" feature is mocked, credentials are checked
+ * against the mock accounts instead of the network.
  */
 export const authOptions: NextAuthOptions = {
   // the cookie never outlives the absolute limit; the jwt callback and the
@@ -135,7 +136,7 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.username || !credentials?.pwd) return null;
         const otp = credentials.otp?.trim() ?? "";
 
-        if (USE_MOCK) {
+        if (isMocked("auth")) {
           const account = findMockAccount(credentials.username);
           if (!account || credentials.pwd !== account.pwd) return null;
           if (!canSignIn(account.profile.email)) throw new Error(ACCESS_DENIED_ERROR);
@@ -155,39 +156,17 @@ export const authOptions: NextAuthOptions = {
           };
         }
 
-        /*
-         * POST /api/auth/login { username, pwd, otp? } — not in the handoff:
-         *   202 { maskedEmail }  password right, code e-mailed (no otp sent)
-         *   401 { code: "MFA_INVALID" } / 423  wrong code / too many wrong codes
-         *   403  right password, but no active account or role here
-         *   200 { accessToken, user }
-         */
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/login`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              username: credentials.username,
-              pwd: credentials.pwd,
-              ...(otp && { otp }),
-            }),
-          },
-        );
-        if (res.status === 403) throw new Error(ACCESS_DENIED_ERROR);
-        if (res.status === 202) {
-          const { maskedEmail } = await res.json();
-          throw new Error(mfaRequiredError(maskedEmail ?? ""));
-        }
-        if (res.status === 423) throw new Error(MFA_LOCKED_ERROR);
-        if (res.status === 401 && otp) {
-          const body = await res.json().catch(() => ({}));
-          if (body?.code === "MFA_INVALID") throw new Error(MFA_INVALID_ERROR);
-        }
-        if (!res.ok) return null;
-
-        const { accessToken, user } = await res.json();
-        return { id: user.id, name: user.name, email: user.email, accessToken };
+        // API Center has no MFA step (mapping doc §4, P2), so `otp` is unused
+        const login = await loginOfficer(credentials.username, credentials.pwd);
+        if (!login) return null;
+        return {
+          id: login.user.user_id,
+          name: login.user.display_name || login.user.username,
+          email: null,
+          accessToken: login.access_token,
+          refreshToken: login.refresh_token,
+          expiresAt: expiresAtOf(login),
+        };
       },
     }),
   ],
@@ -217,10 +196,12 @@ export const authOptions: NextAuthOptions = {
           };
         }
 
-        // credentials sign-in (mock / POST /api/auth/login)
+        // credentials sign-in (mock / API Center)
         return {
           ...token,
           accessToken: user.accessToken,
+          refreshToken: user.refreshToken,
+          expiresAt: user.expiresAt,
           user: sessionUser,
           signedInAt: Date.now(),
         };
@@ -232,16 +213,19 @@ export const authOptions: NextAuthOptions = {
         return { ...token, error: SESSION_EXPIRED_ERROR };
       }
 
-      // ── refresh the SSO access token shortly before it dies ──
-      if (token.provider !== SSO_PROVIDER_ID) return token;
+      // ── refresh the access token shortly before it dies (SSO, or an API
+      // Center password session; the mock's token never expires) ──
       if (token.error) return token; // already dead — don't retry every poll
+      if (token.provider !== SSO_PROVIDER_ID && !token.refreshToken) return token;
 
       const stillFresh =
         typeof token.expiresAt === "number" &&
         Date.now() < (token.expiresAt - 60) * 1000;
       if (stillFresh) return token;
 
-      return refreshAccessToken(token);
+      return token.provider === SSO_PROVIDER_ID
+        ? refreshAccessToken(token)
+        : refreshOfficerToken(token);
     },
     session({ session, token }) {
       // refreshToken stays in the encrypted cookie — never exposed here

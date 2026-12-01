@@ -8,9 +8,10 @@ import type { User } from "@/types/app/users";
 export type UserResponse = UserProfile;
 
 /**
- * POST /api/me/password — not in the handoff. A wrong `currentPwd` should come
- * back as 400/422 with `{ message }`, never 401: the axios interceptor treats
- * any 401 as an expired session and logs the user out.
+ * The change-password form's values; sent to API Center as
+ * `{ old_password, new_password }` (POST /api/v1/auth/change-password). A
+ * wrong `currentPwd` must come back as 400/422 with `{ message }`, never 401:
+ * the axios interceptor treats any 401 as an expired session and logs out.
  */
 export interface ChangePasswordRequest {
   currentPwd: string;
