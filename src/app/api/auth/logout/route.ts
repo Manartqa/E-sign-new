@@ -14,9 +14,11 @@ import {
   revokeTokens,
   ssoEndpoints,
 } from "@/lib/sso";
+import { logoutOfficer } from "@/lib/api-center-auth";
 
 /**
- * Full logout: revoke the SSO tokens, end the SSO session, clear the cookie.
+ * Full logout: revoke the SSO tokens, end the SSO session (or the API Center
+ * session of a password sign-in), clear the cookie.
  *
  * Deliberately not NextAuth's signOut() — that only drops the local cookie and
  * leaves the IdP session and tokens alive, so the next "SSO" click would sign
@@ -54,6 +56,9 @@ export async function POST(request: NextRequest) {
         secret: process.env.NEXTAUTH_SECRET,
         cookieName: SESSION_COOKIE_NAME,
       });
+
+  // an API Center password session: end it there too (no SSO to leave)
+  if (token && token.provider !== SSO_PROVIDER_ID) await logoutOfficer(token);
 
   if (token?.provider === SSO_PROVIDER_ID) {
     await revokeTokens(token);

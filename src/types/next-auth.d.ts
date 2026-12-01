@@ -24,6 +24,10 @@ declare module "next-auth" {
   }
   interface User {
     accessToken?: string;
+    /** API Center password sign-in — server-side only, like the JWT's */
+    refreshToken?: string;
+    /** epoch seconds */
+    expiresAt?: number;
     roles?: string[];
   }
 }

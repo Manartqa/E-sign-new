@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import {
   getNotificationsApi,
   markAllNotificationsReadApi,
@@ -28,7 +28,7 @@ function isVisible(item: NotificationItem, startOfToday: dayjs.Dayjs) {
 /** newest first */
 export async function getNotifications(): Promise<NotificationItem[]> {
   let items: NotificationItem[];
-  if (USE_MOCK) {
+  if (isMocked("notifications")) {
     items = [...MOCK_NOTIFICATIONS];
   } else {
     const res = await getNotificationsApi();
@@ -41,7 +41,7 @@ export async function getNotifications(): Promise<NotificationItem[]> {
 }
 
 export async function markNotificationRead(id: string): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked("notifications")) {
     const item = MOCK_NOTIFICATIONS.find((n) => n.id === id);
     if (item && !item.read) {
       item.read = true;
@@ -53,7 +53,7 @@ export async function markNotificationRead(id: string): Promise<void> {
 }
 
 export async function markAllNotificationsRead(): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked("notifications")) {
     const now = new Date().toISOString();
     MOCK_NOTIFICATIONS.forEach((n) => {
       if (n.read) return;

@@ -1,4 +1,4 @@
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import {
   decideApplicationApi,
   getApplicationDetailApi,
@@ -47,7 +47,7 @@ async function myMockApplications() {
 
 /**
  * ── Backend swap point ────────────────────────────────────────────────────
- * Every function below has a `USE_MOCK` branch. When the real API lands,
+ * Every function below has a mock branch (`isMocked`). When the real API lands,
  * set NEXT_PUBLIC_USE_MOCK=false and delete the mock branches. Nothing in
  * hooks/ or components/ needs to change.
  */
@@ -83,7 +83,7 @@ export async function getApplicationList(
   const page = params.page ?? 1;
   const limit = params.limit ?? DEFAULT_LIMIT;
 
-  if (USE_MOCK) {
+  if (isMocked("applications")) {
     const keyword = params.keyword?.trim().toLowerCase() ?? "";
     const filtered = (await myMockApplications()).filter((item) => {
       if (params.status === MY_TURN_FILTER) {
@@ -159,7 +159,7 @@ export async function getApplicationList(
 
 /** Feeds the four stat cards above the table (Figma 6:293) and the sidebar badge. */
 export async function getApplicationStats(): Promise<ApplicationStats> {
-  if (!USE_MOCK) {
+  if (!isMocked("applications")) {
     const res = await getApplicationStatsApi();
     return res.data.data;
   }
@@ -181,7 +181,7 @@ export async function getApplicationStats(): Promise<ApplicationStats> {
 export async function getApplicationDetail(
   id: string,
 ): Promise<ApplicationDetail | null> {
-  if (USE_MOCK) {
+  if (isMocked("applications")) {
     const item = (await myMockApplications()).find((a) => a.id === id);
     return item ? buildMockDetail(item) : null;
   }
@@ -206,7 +206,7 @@ const SIGN_FAILED = "ลงนามไม่สำเร็จ กรุณา�
  * already decided, …).
  */
 export async function decideApplication(id: string, body: DecisionRequest) {
-  if (USE_MOCK) return mockDecision(id);
+  if (isMocked("applications")) return mockDecision(id);
   try {
     await decideApplicationApi(id, body);
   } catch (error) {
@@ -216,7 +216,7 @@ export async function decideApplication(id: string, body: DecisionRequest) {
 }
 
 async function signApplication(id: string, body: SignRequest) {
-  if (USE_MOCK) return mockDecision(id);
+  if (isMocked("applications")) return mockDecision(id);
   try {
     await signApplicationApi(id, body);
   } catch (error) {

@@ -1,7 +1,7 @@
 import { isAxiosError } from "axios";
 import { APPLICATION_STATUS } from "@/constant/status";
 import { apiErrorMessage } from "@/lib/api/error-message";
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import { sortRows } from "@/lib/sort";
 import { MOCK_APPLICATIONS } from "@/mocks/applications.mock";
 import { mockChain } from "@/mocks/signingChain.mock";
@@ -57,7 +57,7 @@ export async function getSigningWorkflows(
   const page = params.page ?? 1;
   const limit = params.limit ?? DEFAULT_LIMIT;
 
-  if (USE_MOCK) {
+  if (isMocked("signingWorkflows")) {
     const keyword = params.keyword?.trim().toLowerCase() ?? "";
     // newest first unless a column is picked
     const filtered = sortRows(
@@ -102,7 +102,7 @@ export async function getSigningWorkflows(
 export async function getSigningWorkflow(
   id: string,
 ): Promise<SigningWorkflow | null> {
-  if (USE_MOCK) {
+  if (isMocked("signingWorkflows")) {
     const workflow = MOCK_SIGNING_WORKFLOWS.find((w) => w.id === id);
     return workflow ? withCurrentSigners(workflow) : null;
   }
@@ -113,7 +113,7 @@ export async function getSigningWorkflow(
 export async function createSigningWorkflow(
   input: SigningWorkflowInput,
 ): Promise<SigningWorkflow> {
-  if (USE_MOCK) {
+  if (isMocked("signingWorkflows")) {
     const now = new Date().toISOString();
     const nextId =
       Math.max(0, ...MOCK_SIGNING_WORKFLOWS.map((w) => Number(w.id.slice(3)))) +
@@ -137,7 +137,7 @@ export async function updateSigningWorkflow(
   id: string,
   input: SigningWorkflowInput,
 ): Promise<SigningWorkflow> {
-  if (USE_MOCK) {
+  if (isMocked("signingWorkflows")) {
     const target = MOCK_SIGNING_WORKFLOWS.find((w) => w.id === id);
     if (!target) throw new Error("ไม่พบกระบวนการลงนามนี้");
     Object.assign(target, input, {
@@ -155,7 +155,7 @@ export async function updateSigningWorkflow(
  * workflow (legacy deleted it anyway and left their chains dangling).
  */
 export async function deleteSigningWorkflow(id: string): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked("signingWorkflows")) {
     const inUse = MOCK_APPLICATIONS.some(
       (item) =>
         item.status === APPLICATION_STATUS.PENDING_APPROVAL &&

@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { USE_MOCK } from "@/lib/env";
+import { isMocked } from "@/lib/env";
 import { sortRows } from "@/lib/sort";
 import {
   checkCertificateApi,
@@ -84,7 +84,7 @@ export async function getUsers(
   const page = params.page ?? 1;
   const limit = params.limit ?? DEFAULT_LIMIT;
 
-  if (USE_MOCK) {
+  if (isMocked("users")) {
     const keyword = params.keyword?.trim().toLowerCase() ?? "";
     // newest first unless a column is picked
     const filtered = sortRows(
@@ -123,7 +123,7 @@ export async function getUsers(
 
 /** null when the id doesn't exist */
 export async function getUser(id: string): Promise<User | null> {
-  if (USE_MOCK) {
+  if (isMocked("users")) {
     const user = MOCK_USERS.find((item) => item.id === id);
     return user ? toUser(user) : null;
   }
@@ -132,7 +132,7 @@ export async function getUser(id: string): Promise<User | null> {
 }
 
 export async function createUser(input: UserInput): Promise<User> {
-  if (USE_MOCK) {
+  if (isMocked("users")) {
     const now = new Date().toISOString();
     const nextId =
       Math.max(0, ...MOCK_USERS.map((user) => Number(user.id.slice(4)))) + 1;
@@ -156,7 +156,7 @@ export async function createUser(input: UserInput): Promise<User> {
 }
 
 export async function updateUser(id: string, input: UserInput): Promise<User> {
-  if (USE_MOCK) {
+  if (isMocked("users")) {
     const target = MOCK_USERS.find((user) => user.id === id);
     if (!target) throw new Error("ไม่พบผู้ใช้งานนี้");
     applyMockInput(target, input);
@@ -170,7 +170,7 @@ export async function updateUser(id: string, input: UserInput): Promise<User> {
 
 /** throws UserInUseError when a signing workflow still has the user */
 export async function deleteUser(id: string): Promise<void> {
-  if (USE_MOCK) {
+  if (isMocked("users")) {
     const inUse = MOCK_SIGNING_WORKFLOWS.some((workflow) =>
       workflow.steps.some((step) => step.signerId === id),
     );
@@ -190,7 +190,7 @@ export async function deleteUser(id: string): Promise<void> {
 
 /** ตำแหน่ง choices for the user form */
 export async function getPositions(): Promise<string[]> {
-  if (USE_MOCK) return MOCK_POSITIONS;
+  if (isMocked("users")) return MOCK_POSITIONS;
   const res = await getPositionsApi();
   return res.data.data;
 }
@@ -201,7 +201,7 @@ export async function checkCertificate(
   pin: string,
 ): Promise<CertificateCheckResult> {
   // no stand-in: the uploaded file is opened with the PIN right here
-  if (USE_MOCK) return readCertificate(file, pin);
+  if (isMocked("users")) return readCertificate(file, pin);
   const body = new FormData();
   body.append("certificateFile", file);
   body.append("certificatePin", pin);
