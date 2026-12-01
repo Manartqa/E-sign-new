@@ -3,11 +3,12 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import {
-  DateRangePicker,
+  DatePicker,
   FILTER_TRIGGER,
   LabeledSelect,
 } from "@/components/common";
 import { STATUS_OPTIONS } from "@/constant/status";
+import { cn } from "@/lib/utils";
 import { useApplicationTypes } from "@/hooks/master";
 import type { ApplicationListParams } from "@/types/app/applications";
 import {
@@ -27,7 +28,8 @@ interface ApplicationListHeaderProps {
 /**
  * Figma: app-list › filter card (6:330).
  *
- * The design's fourth control, `ช่วงวันที่`, filters on วันที่รับเรื่อง. The
+ * The design's date range (`ช่วงวันที่`), now two pickers วันที่เริ่ม /
+ * วันที่สิ้นสุด, filters on วันที่รับเรื่อง. The
  * handoff API table has no date-range parameter, so `dateFrom`/`dateTo` are
  * this app's own names — confirm them when the real endpoint lands.
  */
@@ -64,9 +66,12 @@ export function ApplicationListHeader({
         e.preventDefault();
         onApply({ ...draft, page: 1 });
       }}
-      className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-6 lg:flex-row lg:items-end"
+      // two rows of four columns: the selects on top, the dates and buttons
+      // below. The pending page has no สถานะ / ผลการพิจารณาของฉัน, so its
+      // search box takes their column.
+      className="grid grid-cols-1 gap-4 rounded-2xl border bg-card p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-4"
     >
-      <div className="flex flex-col gap-1.5 lg:w-80">
+      <div className={cn("flex min-w-0 flex-col gap-1.5", lockStatus && "lg:col-span-2")}>
         <label htmlFor="keyword" className="text-sm font-medium text-[#334155]">
           ค้นหา
         </label>
@@ -87,88 +92,106 @@ export function ApplicationListHeader({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap">
+      <LabeledSelect
+        label="ประเภท"
+        className="min-w-0"
+        labelClassName="text-[#334155]"
+        triggerClassName={FILTER_TRIGGER}
+        value={draft.type ?? "all"}
+        options={typeOptions}
+        onChange={(value) => setDraft((d) => ({ ...d, type: value }))}
+      />
+
+      {!lockStatus && (
         <LabeledSelect
-          label="ประเภท"
-          className="flex-1 min-w-[180px]"
+          label="สถานะ"
+          className="min-w-0"
           labelClassName="text-[#334155]"
           triggerClassName={FILTER_TRIGGER}
-          value={draft.type ?? "all"}
-          options={typeOptions}
-          onChange={(value) => setDraft((d) => ({ ...d, type: value }))}
-        />
-
-        {!lockStatus && (
-          <LabeledSelect
-            label="สถานะ"
-            className="flex-1 min-w-[180px]"
-            labelClassName="text-[#334155]"
-            triggerClassName={FILTER_TRIGGER}
-            value={draft.status ?? "all"}
-            options={statusOptions}
-            onChange={(value) =>
-              setDraft((d) => ({
-                ...d,
-                status: value as ApplicationListParams["status"],
-              }))
-            }
-          />
-        )}
-
-        {/* shown on both routes: the pending page hides สถานะ, not this */}
-        <LabeledSelect
-          label="ความเร่งด่วน"
-          className="flex-1 min-w-[180px]"
-          labelClassName="text-[#334155]"
-          triggerClassName={FILTER_TRIGGER}
-          value={draft.urgent ?? "all"}
-          options={[...URGENT_OPTIONS]}
+          value={draft.status ?? "all"}
+          options={statusOptions}
           onChange={(value) =>
             setDraft((d) => ({
               ...d,
-              urgent: value as ApplicationListParams["urgent"],
+              status: value as ApplicationListParams["status"],
             }))
           }
         />
+      )}
 
-        {/* คำขอทั้งหมด only: the pending route is the officer's turn, so
-            nothing on it has their decision yet */}
-        {!lockStatus && (
-          <LabeledSelect
-            label="ผลการพิจารณาของฉัน"
-            className="flex-1 min-w-[180px]"
-            labelClassName="text-[#334155]"
-            triggerClassName={FILTER_TRIGGER}
-            value={draft.myDecision ?? "all"}
-            options={[...MY_DECISION_OPTIONS]}
-            onChange={(value) =>
-              setDraft((d) =>
-                withMyDecision(
-                  d,
-                  value as NonNullable<ApplicationListParams["myDecision"]>,
-                ),
-              )
-            }
-          />
-        )}
+      {/* shown on both routes: the pending page hides สถานะ, not this */}
+      <LabeledSelect
+        label="ความเร่งด่วน"
+        className="min-w-0"
+        labelClassName="text-[#334155]"
+        triggerClassName={FILTER_TRIGGER}
+        value={draft.urgent ?? "all"}
+        options={[...URGENT_OPTIONS]}
+        onChange={(value) =>
+          setDraft((d) => ({
+            ...d,
+            urgent: value as ApplicationListParams["urgent"],
+          }))
+        }
+      />
 
-        <div className="flex flex-1 flex-col gap-1.5 min-w-[180px]">
-          <span className="text-sm font-medium text-[#334155]">ช่วงวันที่</span>
-          <DateRangePicker
-            value={{ from: draft.dateFrom, to: draft.dateTo }}
-            onChange={(range) =>
-              setDraft((d) => ({
-                ...d,
-                dateFrom: range.from ?? "",
-                dateTo: range.to ?? "",
-              }))
-            }
-            triggerClassName="h-[42px]"
-          />
-        </div>
+      {/* คำขอทั้งหมด only: the pending route is the officer's turn, so
+          nothing on it has their decision yet */}
+      {!lockStatus && (
+        <LabeledSelect
+          label="ผลการพิจารณาของฉัน"
+          className="min-w-0"
+          labelClassName="text-[#334155]"
+          triggerClassName={FILTER_TRIGGER}
+          value={draft.myDecision ?? "all"}
+          options={[...MY_DECISION_OPTIONS]}
+          onChange={(value) =>
+            setDraft((d) =>
+              withMyDecision(
+                d,
+                value as NonNullable<ApplicationListParams["myDecision"]>,
+              ),
+            )
+          }
+        />
+      )}
+
+      {/* วันที่รับเรื่อง, both ends inclusive; each picker keeps the other's
+          bound, so the start can never pass the end */}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label htmlFor="dateFrom" className="text-sm font-medium text-[#334155]">
+          วันที่เริ่ม
+        </label>
+        <DatePicker
+          id="dateFrom"
+          edge="start"
+          value={draft.dateFrom}
+          max={draft.dateTo}
+          onChange={(dateFrom) => setDraft((d) => ({ ...d, dateFrom: dateFrom ?? "" }))}
+          placeholder="เลือกวันที่เริ่ม"
+          clearLabel="ล้างวันที่เริ่ม"
+          triggerClassName="h-[42px]"
+        />
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <label htmlFor="dateTo" className="text-sm font-medium text-[#334155]">
+          วันที่สิ้นสุด
+        </label>
+        <DatePicker
+          id="dateTo"
+          edge="end"
+          value={draft.dateTo}
+          min={draft.dateFrom}
+          onChange={(dateTo) => setDraft((d) => ({ ...d, dateTo: dateTo ?? "" }))}
+          placeholder="เลือกวันที่สิ้นสุด"
+          clearLabel="ล้างวันที่สิ้นสุด"
+          triggerClassName="h-[42px]"
+        />
+      </div>
+
+      {/* right after วันที่สิ้นสุด, not pushed to the last column (user's call, 2026-12-01) */}
+      <div className="flex items-end gap-2">
         <button
           type="submit"
           className="rounded-lg bg-brand-navy-mid px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-navy-hover"

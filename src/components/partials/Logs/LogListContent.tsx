@@ -5,7 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Download, Search } from "lucide-react";
 import { toast } from "sonner";
 import {
-  DateRangePicker,
+  DatePicker,
   EmptyState,
   ErrorState,
   FILTER_TRIGGER,
@@ -123,13 +123,33 @@ export function LogListContent<T extends { id: string }>({
             options={kindOptions}
             onChange={(kind) => setDraft((d) => ({ ...d, kind }))}
           />
-          <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-            <span className="text-sm font-medium text-[#334155]">ช่วงวันที่</span>
-            <DateRangePicker
-              value={{ from: draft.dateFrom, to: draft.dateTo }}
-              onChange={(range) =>
-                setDraft((d) => ({ ...d, dateFrom: range.from ?? "", dateTo: range.to ?? "" }))
-              }
+          <div className="flex min-w-[170px] flex-1 flex-col gap-1.5">
+            <label htmlFor={`${queryKey}-dateFrom`} className="text-sm font-medium text-[#334155]">
+              วันที่เริ่ม
+            </label>
+            <DatePicker
+              id={`${queryKey}-dateFrom`}
+              edge="start"
+              value={draft.dateFrom}
+              max={draft.dateTo}
+              onChange={(dateFrom) => setDraft((d) => ({ ...d, dateFrom: dateFrom ?? "" }))}
+              placeholder="เลือกวันที่เริ่ม"
+              clearLabel="ล้างวันที่เริ่ม"
+              triggerClassName="h-[42px]"
+            />
+          </div>
+          <div className="flex min-w-[170px] flex-1 flex-col gap-1.5">
+            <label htmlFor={`${queryKey}-dateTo`} className="text-sm font-medium text-[#334155]">
+              วันที่สิ้นสุด
+            </label>
+            <DatePicker
+              id={`${queryKey}-dateTo`}
+              edge="end"
+              value={draft.dateTo}
+              min={draft.dateFrom}
+              onChange={(dateTo) => setDraft((d) => ({ ...d, dateTo: dateTo ?? "" }))}
+              placeholder="เลือกวันที่สิ้นสุด"
+              clearLabel="ล้างวันที่สิ้นสุด"
               triggerClassName="h-[42px]"
             />
           </div>

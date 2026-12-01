@@ -3,7 +3,7 @@
 import { Fragment, useMemo, useState, type FormEvent } from "react";
 import { Printer } from "lucide-react";
 import {
-  DateRangePicker,
+  DatePicker,
   EmptyState,
   ErrorState,
   FILTER_TRIGGER,
@@ -104,15 +104,33 @@ export default function SignatureReportContent() {
         noValidate
         className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-6 lg:flex-row lg:items-end print:hidden"
       >
-        <div className="flex min-w-[220px] flex-1 flex-col gap-1.5">
-          <span className="text-sm font-medium text-[#334155]">
-            วันที่ตรวจสอบลงนาม<span className="ml-1 text-destructive">*</span>
-          </span>
-          <DateRangePicker
-            value={{ from: draft.dateFrom, to: draft.dateTo }}
-            onChange={(range) =>
-              setDraft((d) => ({ ...d, dateFrom: range.from ?? "", dateTo: range.to ?? "" }))
-            }
+        <div className="flex min-w-[170px] flex-1 flex-col gap-1.5">
+          <label htmlFor="report-dateFrom" className="text-sm font-medium text-[#334155]">
+            วันที่เริ่ม<span className="ml-1 text-destructive">*</span>
+          </label>
+          <DatePicker
+            id="report-dateFrom"
+            edge="start"
+            value={draft.dateFrom}
+            max={draft.dateTo}
+            onChange={(dateFrom) => setDraft((d) => ({ ...d, dateFrom: dateFrom ?? "" }))}
+            placeholder="เลือกวันที่เริ่ม"
+            clearLabel="ล้างวันที่เริ่ม"
+            triggerClassName="h-[42px]"
+          />
+        </div>
+        <div className="flex min-w-[170px] flex-1 flex-col gap-1.5">
+          <label htmlFor="report-dateTo" className="text-sm font-medium text-[#334155]">
+            วันที่สิ้นสุด<span className="ml-1 text-destructive">*</span>
+          </label>
+          <DatePicker
+            id="report-dateTo"
+            edge="end"
+            value={draft.dateTo}
+            min={draft.dateFrom}
+            onChange={(dateTo) => setDraft((d) => ({ ...d, dateTo: dateTo ?? "" }))}
+            placeholder="เลือกวันที่สิ้นสุด"
+            clearLabel="ล้างวันที่สิ้นสุด"
             triggerClassName="h-[42px]"
           />
         </div>
@@ -169,7 +187,7 @@ export default function SignatureReportContent() {
       {!submitted ? (
         <EmptyState
           title="ยังไม่ได้ออกรายงาน"
-          description="เลือกช่วงวันที่และเจ้าหน้าที่ แล้วกด ค้นหา"
+          description="เลือกวันที่เริ่ม วันที่สิ้นสุด และเจ้าหน้าที่ แล้วกด ค้นหา"
         />
       ) : isError ? (
         <ErrorState />
