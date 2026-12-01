@@ -42,8 +42,8 @@ nothing in API Center.
 | Frontend call | API Center | Fit | Notes |
 |---|---|---|---|
 | `POST /api/auth/login { username, pwd, otp? }` (§1.1) | `POST /api/v1/officer/auth/login { username, password }` | Adapt | **No MFA**: no `otp` field and no 202/401/423 codes. Response body is *undocumented*. |
-| SSO — NextAuth is the OIDC client today (§1.2) | `GET /api/v1/officer/auth/sso/authorize-url`, `POST /api/v1/officer/auth/sso/callback { code, state, bind_token }` | Adapt | API Center redeems the `code` itself and returns its own token. The frontend must stop redeeming the code and forward it instead (see §3). Meaning of `bind_token` is *undocumented*. |
-| token refresh (SSO only today) | `POST /api/v1/auth/refresh { refresh_token }` | Use | Applies to password sign-in too. |
+| SSO — NextAuth is the OIDC client (§1.2) | (`officer/auth/sso/authorize-url`, `officer/auth/sso/callback` — **not used**) | Not used | **Decided 2026-12-01:** SSO stays direct between the app and the SSO server, not through API Center. API Center must therefore accept the SSO access token on officer endpoints (§4, P2 #9). |
+| token refresh | `POST /api/v1/auth/refresh { refresh_token }` | Use | Password sessions only. SSO sessions keep refreshing at the SSO server. |
 | logout (`/api/auth/logout`, local) | `POST /api/v1/auth/logout` | Use | Call it before clearing the NextAuth session. |
 | roles / permissions in the session (§1.3) | `GET /api/v1/officer/auth/permission` → `{ menus }` | Adapt | Frontend gates on `MODULE:ACTION` keys; API Center returns a menu list. Need the menu codes and a mapping (see §5). |
 | `GET /api/me` (§1.4) | `GET /api/v1/officer/user/profile` | Adapt | Response is *undocumented*. The frontend needs `approvalLevel`, `signingMethod`, `certificateFileName`, `roles`, and the profile fields. |
@@ -111,15 +111,15 @@ nothing in API Center.
 1. **Response adapter.** Unwrap `{ status_code, message, data }`, map `{ list, total }`, and
    convert snake_case to the app types. This happens in `src/services/*`; hooks and components
    do not change.
-2. **SSO flow.**
-   - Today NextAuth redeems the OIDC `code` itself.
-   - With API Center, the app instead gets the authorize URL from `GET .../sso/authorize-url` and
-     passes the `code`, `state` and `bind_token` to `POST .../sso/callback`.
-   - The API Center token is then stored in the NextAuth session.
-   - The SSO client and redirect URI registration must match whichever side redeems the code.
+2. **SSO stays direct** (decided 2026-12-01).
+   - NextAuth keeps redeeming the OIDC `code` with the SSO server, as today.
+   - API Center's `sso/authorize-url` and `sso/callback` are not used.
+   - The SSO access token is what the app sends to API Center, so API Center has to accept it
+     (§4, P2 #9). No frontend change.
 3. **Password sign-in.** The body changes to `{ username, password }`. The OTP step is
    switched off unless API Center adds MFA (see §4, P2).
-4. **Token refresh.** Use `POST /api/v1/auth/refresh` for every session, not only SSO.
+4. **Token refresh.** Password sessions use `POST /api/v1/auth/refresh`. SSO sessions keep
+   refreshing at the SSO server.
 5. **Permissions.** Map `auth/permission` menus onto the frontend's `MODULE:ACTION` keys.
 6. **Composite detail.** Build one detail object from several calls (§2.2).
 7. **Notification links.** Build the link from `program_code` + `refId`.
@@ -147,7 +147,7 @@ nothing in API Center.
 |---|---|---|
 | 7 | Document the responses of `officer/auth/login` and `officer/user/profile`. The profile must include `approvalLevel`, `signingMethod`, `certificateFileName`. | §1.1, §1.4 |
 | 8 | Decide on MFA for password sign-in (e-mailed OTP): either add `otp` + 202/401/423 to `officer/auth/login`, or confirm the app drops it. | §1.1 |
-| 9 | Explain `bind_token` in `sso/callback`, and who registers the redirect URI. | §1.2 |
+| 9 | Accept the **SSO access token** as the Bearer on officer endpoints. The app signs in with the SSO server directly, not through `sso/callback`. Map the token to the officer the way legacy did (citizen ID claim → `T_S_USER.ID_CARD_NO`), and never answer 401 to a valid SSO token. | §1.2 |
 | 10 | List the menu codes `auth/permission` returns for E-sign screens. | §1.3 |
 
 ### P3 — settings, logs, reports
@@ -213,8 +213,9 @@ the swagger only and is covered by unit tests on the mapping (`src/lib/api/api-c
 
 ### 6.3 Known effects of running with `NEXT_PUBLIC_USE_MOCK=false` today
 
-- **SSO sign-in** still uses the SSO server's own token, which API Center is not expected to
-  accept. Use password sign-in until the SSO flow moves to `sso/authorize-url` + `sso/callback` (§3 item 2, P2 #9).
+- **SSO sign-in** stays direct by decision, so an SSO session sends the SSO server's token.
+  Until API Center accepts it (P2 #9), the live profile call gets a 401, and the app logs out on
+  any 401. Use password sign-in to try the live features until then.
 - **No MFA step**: API Center's login takes no OTP (P2 #8).
 - **Mocked lists show nothing** for a real officer, because the mock data is keyed by the mock
   officers' e-mails and an API Center session carries no e-mail.
