@@ -108,6 +108,58 @@ test.describe("final signer (sombat) without a usable signing agent", () => {
   });
 });
 
+test.describe("final signer (sombat) signs with the server certificate", () => {
+  test.use({ storageState: authFile("sombat") });
+
+  // both mock officers use the token; see readMockSigningMethod
+  const useCertificateFile = async (page: Page) => {
+    await page.goto("/applications");
+    await page.evaluate(() =>
+      localStorage.setItem("mock-signing-method", "CERTIFICATE_FILE"),
+    );
+  };
+
+  const openSignDialog = async (page: Page) => {
+    await page.goto(`/applications/${PENDING.sombat.id}`);
+    await page
+      .getByRole("button", { name: "อนุมัติและลงนาม", exact: true })
+      .click();
+    return page.getByRole("dialog");
+  };
+
+  test("confirming signs with the stored certificate, no token", async ({ page }) => {
+    await useCertificateFile(page);
+    const dialog = await openSignDialog(page);
+
+    await expect(
+      dialog.getByText(/ระบบจะลงนามด้วยใบรับรองอิเล็กทรอนิกส์ที่ลงทะเบียนไว้ \(mock-officer\.p12\)/),
+    ).toBeVisible();
+    await expect(dialog.getByLabel("รหัส PIN ของ USB Token")).toHaveCount(0);
+    await expect(dialog.getByText("SafeNet eToken 5110")).toHaveCount(0);
+
+    await dialog.getByRole("button", { name: "ยืนยันการลงนาม" }).click();
+    await expect(page.getByText(/^ลงนามสำเร็จ/)).toBeVisible();
+    await expect(page).toHaveURL(/\/applications$/);
+  });
+
+  test("the server's refusal is shown as it is", async ({ page }) => {
+    await useCertificateFile(page);
+    await page.evaluate(
+      (id) =>
+        localStorage.setItem(
+          "mock-failing-requests",
+          JSON.stringify({ [id]: "PIN หรือไฟล์ใบรับรองไม่ถูกต้อง" }),
+        ),
+      PENDING.sombat.id,
+    );
+    const dialog = await openSignDialog(page);
+
+    await dialog.getByRole("button", { name: "ยืนยันการลงนาม" }).click();
+    await expect(page.getByText("PIN หรือไฟล์ใบรับรองไม่ถูกต้อง")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/applications/${PENDING.sombat.id}$`));
+  });
+});
+
 test.describe("mid-chain signer (manart) signs with a button", () => {
   test.use({ storageState: authFile("manart") });
 

@@ -31,6 +31,7 @@ import { getSession } from "next-auth/react";
 import { sortRows } from "@/lib/sort";
 import { MOCK_APPLICATIONS } from "@/mocks/applications.mock";
 import { buildMockDetail } from "@/mocks/applicationDetail.mock";
+import { readMockFailure } from "@/mocks/scenario.mock";
 
 const DEFAULT_LIMIT = 10;
 
@@ -189,6 +190,13 @@ export async function getApplicationDetail(
   return { ...toItem(raw), summary: raw.summary, panels: raw.panels };
 }
 
+/** the mock accepts every decision, unless a refusal is set for the request */
+function mockDecision(id: string) {
+  const failure = readMockFailure(id);
+  if (failure) throw new Error(failure);
+  return { ok: true };
+}
+
 const DECIDE_FAILED = "บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
 const SIGN_FAILED = "ลงนามไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
 
@@ -198,7 +206,7 @@ const SIGN_FAILED = "ลงนามไม่สำเร็จ กรุณา�
  * already decided, …).
  */
 export async function decideApplication(id: string, body: DecisionRequest) {
-  if (USE_MOCK) return { ok: true };
+  if (USE_MOCK) return mockDecision(id);
   try {
     await decideApplicationApi(id, body);
   } catch (error) {
@@ -208,7 +216,7 @@ export async function decideApplication(id: string, body: DecisionRequest) {
 }
 
 async function signApplication(id: string, body: SignRequest) {
-  if (USE_MOCK) return { ok: true };
+  if (USE_MOCK) return mockDecision(id);
   try {
     await signApplicationApi(id, body);
   } catch (error) {

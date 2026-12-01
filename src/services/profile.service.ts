@@ -8,6 +8,11 @@ import {
 import { MOCK_CREDENTIALS } from "@/mocks/auth.mock";
 import { rolesOf } from "@/mocks/roles.mock";
 import { MOCK_USERS } from "@/mocks/users.mock";
+import {
+  MOCK_CERTIFICATE_FILE_NAME,
+  readMockSigningMethod,
+} from "@/mocks/scenario.mock";
+import { SIGNING_METHOD } from "@/types/app/signers";
 import type { ChangePasswordRequest } from "@/types/api/main/user";
 import type { UserProfile } from "@/types/app/profile";
 
@@ -32,7 +37,7 @@ async function mockProfileRequest(init?: RequestInit): Promise<UserProfile> {
     (item) => item.id === profile.id || (email && item.email.toLowerCase() === email),
   );
   // the signing method is edited there too, so it follows the user record
-  return user
+  const merged = user
     ? {
         ...profile,
         ...rolesOf(user.roleIds),
@@ -40,6 +45,15 @@ async function mockProfileRequest(init?: RequestInit): Promise<UserProfile> {
         certificateFileName: user.certificateFileName,
       }
     : profile;
+  const method = readMockSigningMethod();
+  return method
+    ? {
+        ...merged,
+        signingMethod: method,
+        certificateFileName:
+          method === SIGNING_METHOD.CERTIFICATE_FILE ? MOCK_CERTIFICATE_FILE_NAME : null,
+      }
+    : merged;
 }
 
 export async function getProfile(): Promise<UserProfile> {
