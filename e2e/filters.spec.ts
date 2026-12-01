@@ -29,6 +29,35 @@ test("list filters survive leaving the page and a reload, until รีเซ็�
   await expect(keyword).toHaveValue("");
 });
 
+test("วันที่เริ่ม and วันที่สิ้นสุด are two pickers that bound each other", async ({
+  page,
+}) => {
+  await page.goto("/applications");
+  const day = (n: string) =>
+    page.getByRole("dialog").getByRole("button", { name: n, exact: true })
+      .filter({ hasNot: page.locator(".text-slate-300") })
+      .last();
+
+  await page.getByLabel("วันที่เริ่ม", { exact: true }).click();
+  await day("10").click();
+  await expect(page.getByLabel("วันที่เริ่ม", { exact: true })).toContainText(/^10\//);
+
+  // the end can't come before the start
+  await page.getByLabel("วันที่สิ้นสุด", { exact: true }).click();
+  await expect(day("9")).toBeDisabled();
+  await day("20").click();
+  await expect(page.getByLabel("วันที่สิ้นสุด", { exact: true })).toContainText(/^20\//);
+
+  // … nor the start after the end
+  await page.getByLabel("วันที่เริ่ม", { exact: true }).click();
+  await expect(day("21")).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "ล้างวันที่สิ้นสุด" }).click();
+  await expect(page.getByLabel("วันที่สิ้นสุด", { exact: true })).toContainText("เลือกวันที่สิ้นสุด");
+  await page.getByRole("button", { name: "รีเซ็ต", exact: true }).click();
+});
+
 test("saved filters are dropped once they expire", async ({ page }) => {
   await page.goto("/applications");
   await page.evaluate(() =>

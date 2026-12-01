@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, Flag, RotateCcw } from "lucide-react";
+import { Eye, RotateCcw, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -295,8 +295,10 @@ export function ApplicationTable({
                           title={item.urgentRemark ?? undefined}
                           className="ml-2 inline-flex items-center gap-1 rounded-full bg-urgent px-2 py-0.5 align-middle text-[11px] font-semibold whitespace-nowrap text-white"
                         >
-                          <Flag className="size-3 fill-current" aria-hidden />
-                          ด่วน
+                          <Zap className="size-3 fill-current" aria-hidden />
+                          {/* the tone mark lifts the word's ink above the
+                              line box's middle; 1px down centres it */}
+                          <span className="relative top-px">ด่วน</span>
                           {item.urgentRemark && (
                             <span className="sr-only">
                               {" — "}

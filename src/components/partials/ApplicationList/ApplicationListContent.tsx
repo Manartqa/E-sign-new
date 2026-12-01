@@ -179,11 +179,13 @@ export default function ApplicationListContent({
 
   return (
     <div className="flex flex-col gap-4">
-      <ApplicationStatCards
-        activeStatus={filters.status}
-        onSelectStatus={(status) => applyFilters({ ...filters, status, page: 1 })}
-        showActiveRing={!isPending}
-      />
+      {/* รอการอนุมัติ shows only its own list — no stat cards (user's call, 2026-12-01) */}
+      {!isPending && (
+        <ApplicationStatCards
+          activeStatus={filters.status}
+          onSelectStatus={(status) => applyFilters({ ...filters, status, page: 1 })}
+        />
+      )}
 
       <ApplicationListHeader
         filters={filters}

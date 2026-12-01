@@ -5,7 +5,7 @@ export * from "./TabNav";
 export * from "./Timeline";
 export * from "./LabeledSelect";
 export * from "./PdfIcon";
-export * from "./DateRangePicker";
+export * from "./DatePicker";
 export * from "./Pagination";
 export * from "./states";
 export * from "./FormSection";

@@ -33,6 +33,12 @@ test("รอการอนุมัติ counts only the officer's turn, on th
   await expect(page.getByText(new RegExp(`จาก ${pending}\\s+รายการ`))).toBeVisible();
 });
 
+test("รอการอนุมัติ shows no stat cards", async ({ page }) => {
+  await page.goto("/applications/pending");
+  await expect(page.getByRole("checkbox", { name: /^เลือกคำขอ / }).first()).toBeVisible();
+  await expect(page.getByRole("button").filter({ hasText: "คำขอทั้งหมด" })).toHaveCount(0);
+});
+
 test("the type filter lists every application type", async ({ page }) => {
   await page.goto("/applications");
   await page.getByText("ทุกประเภท", { exact: true }).click();
