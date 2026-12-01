@@ -108,9 +108,10 @@ other pending requests are under คำขอทั้งหมด, so the stat 
 - `BulkConfirmModal` is removed (bulk reject/return use `ReturnForEditModal` with a count line); `MOCK_CERTIFICATE`
   is removed (no stand-in signature is sent any more).
 - Tests: `lib/sign-method.test.ts`, `stepNotice` tests; new `e2e/turn-order.spec.ts` (waiting / already-approved
-  notices, approve remark, bulk reject reason); `applications.spec.ts` stat test updated. The server-certificate dialog
-  was checked once with a temporary mock (sombat → `CERTIFICATE_FILE`), reverted; no permanent e2e for it, because
-  both mock officers use the token. Bulk partial-failure listing has no e2e: the mock never fails a row.
+  notices, approve remark, bulk reject reason); `applications.spec.ts` stat test updated. Added 2026-12-01: e2e for
+  the server-certificate dialog (`signing.spec.ts`) and the bulk partial-failure listing (`turn-order.spec.ts`),
+  through localStorage switches in `mocks/scenario.mock.ts` (`mock-signing-method`, `mock-failing-requests`), since
+  both mock officers use the token and the mock otherwise never fails a row.
 - 2.7: no `{message}` → legacy text table in the frontend; the backend is expected to send the legacy texts as
   `message`, which are shown as-is.
 
