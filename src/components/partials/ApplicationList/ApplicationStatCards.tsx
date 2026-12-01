@@ -12,8 +12,6 @@ interface ApplicationStatCardsProps {
   activeStatus?: ApplicationListParams["status"];
   /** clicking a card filters the table below to that card's real status */
   onSelectStatus: (status: NonNullable<ApplicationListParams["status"]>) => void;
-  /** the pending route's status is always pinned, so a ring there would just sit on รอการอนุมัติ forever — turn it off */
-  showActiveRing?: boolean;
 }
 
 const COUNT_UP_MS = 600;
@@ -50,7 +48,6 @@ function CountUp({ value }: { value: number }) {
 export function ApplicationStatCards({
   activeStatus,
   onSelectStatus,
-  showActiveRing = true,
 }: ApplicationStatCardsProps) {
   const { stats, isLoading } = useApplicationStats();
 
@@ -58,8 +55,7 @@ export function ApplicationStatCards({
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {STAT_CARDS.map(
         ({ key, label, icon: Icon, circleClassName, statusFilter }) => {
-          const isActive =
-            showActiveRing && (activeStatus ?? "all") === statusFilter;
+          const isActive = (activeStatus ?? "all") === statusFilter;
 
           return (
             <button
